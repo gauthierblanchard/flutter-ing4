@@ -4,60 +4,120 @@ import 'package:formation_flutter/model/product.dart';
 import 'package:formation_flutter/res/app_colors.dart';
 import 'package:formation_flutter/res/app_icons.dart';
 import 'package:formation_flutter/res/app_theme_extension.dart';
-import 'package:cours_ece_2026/lib/widgets/product_inherited_widget.dart'; // Import de ProductInheritedWidget
-import 'package:cours_ece_2026/lib/widgets/product_header_widget.dart'; // Import de notre ProductHeaderWidget
+import 'package:provider/provider.dart'; // Import de Provider
+import 'package:formation_flutter/product_provider.dart'; // Import de ProductNotifier et LoadingProductWidget
 
 class ProductPage extends StatelessWidget {
   const ProductPage({super.key});
 
-  static const double IMAGE_HEIGHT = 300.0; // Cette constante n'est plus utilisée pour l'image ici, mais peut servir pour d'autres éléments
+  static const double IMAGE_HEIGHT = 300.0;
 
   @override
   Widget build(BuildContext context) {
-    // Le produit est maintenant accessible via ProductInheritedWidget.of(context).product;
-    // final product = ProductInheritedWidget.of(context).product; // Exemple d'accès
-
+    // Utilisation de Consumer pour écouter les changements du ProductNotifier
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ProductHeaderWidget(), // Utilisation de notre widget d'en-tête
-            // Ici viendra le reste du contenu de la page (Scores, etc.),
-            // qui devra également être adapté pour utiliser les données du ProductInheritedWidget.
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: 20.0,
-                vertical: 30.0,
+      body: Consumer<ProductNotifier>(
+        builder: (context, productNotifier, child) {
+          if (productNotifier.isLoading) {
+            return const LoadingProductWidget(); // Afficher l'indicateur de chargement
+          }
+
+          if (productNotifier.errorMessage != null) {
+            // Afficher un message d'erreur si le chargement a échoué
+            return Center(
+              child: Text(
+                productNotifier.errorMessage!,
+                style: const TextStyle(color: Colors.red),
+                textAlign: TextAlign.center,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    // Remplacer par product.name si ce texte n'est pas dans le header
-                    'Petits pois et carottes',
-                    style: context.theme.title1,
-                  ),
-                  Text(// Remplacer par product.brand si ce texte n'est pas dans le header
-                    'Cassegrain', style: context.theme.title2),
-                  const Scores(), // Les scores devront être mis à jour pour utiliser les données du produit
-                ],
-              ),
+            );
+          }
+
+          final product = productNotifier.product;
+
+          if (product == null) {
+            // Cas où le produit est null mais pas de chargement en cours ni d'erreur (inattendu mais possible)
+            return const Center(child: Text('No product data available.'));
+          }
+
+          // Version avec contenu (succès)
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    // Image du produit
+                    PositionedDirectional(
+                      top: 0.0,
+                      start: 0.0,
+                      end: 0.0,
+                      height: IMAGE_HEIGHT,
+                      child: Image.network(
+                        product.picture ?? product.barcode ?? '', // Utilisation de product.picture ou barcode pour l'URL
+                        fit: BoxFit.cover,
+                        cacheHeight:
+                            (IMAGE_HEIGHT * MediaQuery.devicePixelRatioOf(context))
+                                .toInt(),
+                        errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.broken_image)),
+                      ),
+                    ),
+                    // Carte avec nom et marque
+                    PositionedDirectional(
+                      top: IMAGE_HEIGHT - 16.0,
+                      start: 0.0,
+                      end: 0.0,
+                      bottom: 0.0,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(16.0),
+                          ),
+                          color: Colors.white,
+                        ),
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 20.0,
+                          vertical: 30.0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              product.name ?? 'No Name',
+                              style: context.theme.title1,
+                            ),
+                            Text(
+                              product.brands?.first ?? 'No Brand',
+                              style: context.theme.title2,
+                            ),
+                            // Utilisation du widget Scores et passage des données du produit
+                            Scores(product: product),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 }
 
+// Le widget Scores et ses sous-widgets (_Nutriscore, _NovaGroup, _GreenScore)
+// ont déjà été mis à jour pour accepter un objet Product et utiliser ses données.
+// Ils sont donc prêts à être utilisés ici.
+
 class Scores extends StatelessWidget {
-  const Scores({super.key});
+  const Scores({super.key, required this.product});
+
+  final Product product;
 
   @override
   Widget build(BuildContext context) {
-    final product = ProductInheritedWidget.of(context).product; // Accès au produit
-
     return Column(
       children: [
         IntrinsicHeight(
@@ -66,22 +126,28 @@ class Scores extends StatelessWidget {
             children: [
               Expanded(
                 flex: 44,
-                child: _Nutriscore(nutriscore: product.nutriscore), // Utilisation du nutriscore du produit
+                // Utilisation du nutriscore du produit
+                child: _Nutriscore(nutriscore: product.nutriScore ?? ProductNutriScore.unknown),
               ),
               const VerticalDivider(),
               Expanded(
                 flex: 56,
-                child: _NovaGroup(novaScore: product.novaScore), // Utilisation du novaScore du produit
+                // Utilisation du novaScore du produit
+                child: _NovaGroup(novaScore: product.novaScore ?? ProductNovaScore.unknown),
               ),
             ],
           ),
         ),
         const Divider(),
-        _GreenScore(greenScore: product.greenScore), // Utilisation du greenScore du produit
+        // Utilisation du greenScore du produit
+        _GreenScore(greenScore: product.greenScore ?? ProductGreenScore.unknown),
       ],
     );
   }
 }
+
+// Ces classes (_Nutriscore, _NovaGroup, _GreenScore) ne nécessitent pas de modifications
+// car elles acceptent déjà les enums et utilisent les traductions/ressources.
 
 class _Nutriscore extends StatelessWidget {
   const _Nutriscore({required this.nutriscore});
@@ -107,11 +173,11 @@ class _Nutriscore extends StatelessWidget {
   String _findAssetName() {
     return switch (nutriscore) {
       ProductNutriScore.A => 'res/drawables/nutriscore_a.png',
-      ProductNutriscore.B => 'res/drawables/nutriscore_b.png',
-      ProductNutriscore.C => 'res/drawables/nutriscore_c.png',
-      ProductNutriscore.D => 'res/drawables/nutriscore_d.png',
-      ProductNutriscore.E => 'res/drawables/nutriscore_e.png',
-      ProductNutriscore.unknown => 'TODO',
+      ProductNutriScore.B => 'res/drawables/nutriscore_b.png',
+      ProductNutriScore.C => 'res/drawables/nutriscore_c.png',
+      ProductNutriScore.D => 'res/drawables/nutriscore_d.png',
+      ProductNutriScore.E => 'res/drawables/nutriscore_e.png',
+      ProductNutriScore.unknown => 'res/drawables/nutriscore_unknown.png', // Ajout d'un placeholder pour unknown
     };
   }
 }
@@ -191,7 +257,7 @@ class _GreenScore extends StatelessWidget {
       ProductGreenScore.D => AppIcons.ecoscore_d,
       ProductGreenScore.E => AppIcons.ecoscore_e,
       ProductGreenScore.F => AppIcons.ecoscore_f,
-      ProductGreenScore.unknown => AppIcons.ecoscore_e,
+      ProductGreenScore.unknown => AppIcons.ecoscore_e, // Fallback
     };
   }
 
@@ -219,19 +285,5 @@ class _GreenScore extends StatelessWidget {
       ProductGreenScore.F => 'Impact environnemental très élevé',
       ProductGreenScore.unknown => 'Score non calculé',
     };
-  }
-}
-
-class Test extends StatefulWidget {
-  const Test({super.key});
-
-  @override
-  State<Test> createState() => _TestState();
-}
-
-class _TestState extends State<Test> {
-  @override
-  Widget build(BuildContext context) {
-    return const Placeholder();
   }
 }
