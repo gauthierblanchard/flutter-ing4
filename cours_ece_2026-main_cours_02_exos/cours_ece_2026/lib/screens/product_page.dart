@@ -4,60 +4,97 @@ import 'package:formation_flutter/model/product.dart';
 import 'package:formation_flutter/res/app_colors.dart';
 import 'package:formation_flutter/res/app_icons.dart';
 import 'package:formation_flutter/res/app_theme_extension.dart';
-import 'package:cours_ece_2026/lib/widgets/product_inherited_widget.dart'; // Import de ProductInheritedWidget
-import 'package:cours_ece_2026/lib/widgets/product_header_widget.dart'; // Import de notre ProductHeaderWidget
+import 'package:provider/provider.dart'; // Import de Provider
+import 'package:formation_flutter/product_provider.dart'; // Import de ProductNotifier et LoadingProductWidget
 
 class ProductPage extends StatelessWidget {
   const ProductPage({super.key});
 
-  static const double IMAGE_HEIGHT = 300.0; // Cette constante n'est plus utilisée pour l'image ici, mais peut servir pour d'autres éléments
+  static const double IMAGE_HEIGHT = 300.0;
 
   @override
   Widget build(BuildContext context) {
-    // Le produit est maintenant accessible via ProductInheritedWidget.of(context).product;
-    // final product = ProductInheritedWidget.of(context).product; // Exemple d'accès
-
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ProductHeaderWidget(), // Utilisation de notre widget d'en-tête
-            // Ici viendra le reste du contenu de la page (Scores, etc.),
-            // qui devra également être adapté pour utiliser les données du ProductInheritedWidget.
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: 20.0,
-                vertical: 30.0,
-              ),
+      body: Consumer<ProductNotifier>(
+        builder: (context, productNotifier, child) {
+          final product = productNotifier.product;
+
+          if (product == null) {
+            return const LoadingProductWidget(); // Version chargement
+          } else {
+            // Version avec contenu (succès)
+            return SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    // Remplacer par product.name si ce texte n'est pas dans le header
-                    'Petits pois et carottes',
-                    style: context.theme.title1,
+                  Stack(
+                    children: [
+                      PositionedDirectional(
+                        top: 0.0,
+                        start: 0.0,
+                        end: 0.0,
+                        height: IMAGE_HEIGHT,
+                        child: Image.network(
+                          product.imageUrl, // Utilisation de l'imageUrl du produit
+                          fit: BoxFit.cover,
+                          cacheHeight:
+                              (IMAGE_HEIGHT * MediaQuery.devicePixelRatioOf(context))
+                                  .toInt(),
+                          errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.broken_image)),
+                        ),
+                      ),
+                      PositionedDirectional(
+                        top: IMAGE_HEIGHT - 16.0,
+                        start: 0.0,
+                        end: 0.0,
+                        bottom: 0.0,
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(16.0),
+                            ),
+                            color: Colors.white,
+                          ),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 20.0,
+                            vertical: 30.0,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                product.name, // Utilisation du nom du produit
+                                style: context.theme.title1,
+                              ),
+                              Text(
+                                product.brand, // Utilisation de la marque du produit
+                                style: context.theme.title2,
+                              ),
+                              Scores(product: product), // Passer le produit aux scores
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(// Remplacer par product.brand si ce texte n'est pas dans le header
-                    'Cassegrain', style: context.theme.title2),
-                  const Scores(), // Les scores devront être mis à jour pour utiliser les données du produit
                 ],
               ),
-            ),
-          ],
-        ),
+            );
+          }
+        },
       ),
     );
   }
 }
 
+// J'ai modifié la classe Scores pour qu'elle accepte un produit en paramètre
 class Scores extends StatelessWidget {
-  const Scores({super.key});
+  const Scores({super.key, required this.product});
+
+  final Product product;
 
   @override
   Widget build(BuildContext context) {
-    final product = ProductInheritedWidget.of(context).product; // Accès au produit
-
     return Column(
       children: [
         IntrinsicHeight(
