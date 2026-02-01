@@ -17,6 +17,7 @@ dependencies:
 
   # UI
   flutter_svg: 2.2.3
+  provider: ^6.0.5 # Ajout de la dépendance Provider
 
 dev_dependencies:
   flutter_test:
