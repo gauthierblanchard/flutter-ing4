@@ -4,58 +4,44 @@ import 'package:formation_flutter/model/product.dart';
 import 'package:formation_flutter/res/app_colors.dart';
 import 'package:formation_flutter/res/app_icons.dart';
 import 'package:formation_flutter/res/app_theme_extension.dart';
+import 'package:cours_ece_2026/lib/widgets/product_inherited_widget.dart'; // Import de ProductInheritedWidget
+import 'package:cours_ece_2026/lib/widgets/product_header_widget.dart'; // Import de notre ProductHeaderWidget
 
 class ProductPage extends StatelessWidget {
   const ProductPage({super.key});
 
-  static const double IMAGE_HEIGHT = 300.0;
+  static const double IMAGE_HEIGHT = 300.0; // Cette constante n'est plus utilisée pour l'image ici, mais peut servir pour d'autres éléments
 
   @override
   Widget build(BuildContext context) {
+    // Le produit est maintenant accessible via ProductInheritedWidget.of(context).product;
+    // final product = ProductInheritedWidget.of(context).product; // Exemple d'accès
+
     return Scaffold(
-      body: SizedBox.expand(
-        child: Stack(
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PositionedDirectional(
-              top: 0.0,
-              start: 0.0,
-              end: 0.0,
-              height: IMAGE_HEIGHT,
-              child: Image.network(
-                'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?q=80&w=1310&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-                fit: BoxFit.cover,
-                cacheHeight:
-                    (IMAGE_HEIGHT * MediaQuery.devicePixelRatioOf(context))
-                        .toInt(),
+            const ProductHeaderWidget(), // Utilisation de notre widget d'en-tête
+            // Ici viendra le reste du contenu de la page (Scores, etc.),
+            // qui devra également être adapté pour utiliser les données du ProductInheritedWidget.
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 20.0,
+                vertical: 30.0,
               ),
-            ),
-            PositionedDirectional(
-              top: IMAGE_HEIGHT - 16.0,
-              start: 0.0,
-              end: 0.0,
-              bottom: 0.0,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    // Remplacer par product.name si ce texte n'est pas dans le header
+                    'Petits pois et carottes',
+                    style: context.theme.title1,
                   ),
-                  color: Colors.white,
-                ),
-                padding: EdgeInsetsDirectional.symmetric(
-                  horizontal: 20.0,
-                  vertical: 30.0,
-                ),
-                child: Column(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Text(
-                      'Petits pois et carottes',
-                      style: context.theme.title1,
-                    ),
-                    Text('Cassegrain', style: context.theme.title2),
-                    Scores(),
-                  ],
-                ),
+                  Text(// Remplacer par product.brand si ce texte n'est pas dans le header
+                    'Cassegrain', style: context.theme.title2),
+                  const Scores(), // Les scores devront être mis à jour pour utiliser les données du produit
+                ],
               ),
             ),
           ],
@@ -70,26 +56,28 @@ class Scores extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final product = ProductInheritedWidget.of(context).product; // Accès au produit
+
     return Column(
       children: [
         IntrinsicHeight(
           child: Row(
-            crossAxisAlignment: .start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 flex: 44,
-                child: _Nutriscore(nutriscore: ProductNutriScore.B),
+                child: _Nutriscore(nutriscore: product.nutriscore), // Utilisation du nutriscore du produit
               ),
-              VerticalDivider(),
+              const VerticalDivider(),
               Expanded(
                 flex: 56,
-                child: _NovaGroup(novaScore: ProductNovaScore.group4),
+                child: _NovaGroup(novaScore: product.novaScore), // Utilisation du novaScore du produit
               ),
             ],
           ),
         ),
-        Divider(),
-        _GreenScore(greenScore: ProductGreenScore.A),
+        const Divider(),
+        _GreenScore(greenScore: product.greenScore), // Utilisation du greenScore du produit
       ],
     );
   }
@@ -119,11 +107,11 @@ class _Nutriscore extends StatelessWidget {
   String _findAssetName() {
     return switch (nutriscore) {
       ProductNutriScore.A => 'res/drawables/nutriscore_a.png',
-      ProductNutriScore.B => 'res/drawables/nutriscore_b.png',
-      ProductNutriScore.C => 'res/drawables/nutriscore_c.png',
-      ProductNutriScore.D => 'res/drawables/nutriscore_d.png',
-      ProductNutriScore.E => 'res/drawables/nutriscore_e.png',
-      ProductNutriScore.unknown => 'TODO',
+      ProductNutriscore.B => 'res/drawables/nutriscore_b.png',
+      ProductNutriscore.C => 'res/drawables/nutriscore_c.png',
+      ProductNutriscore.D => 'res/drawables/nutriscore_d.png',
+      ProductNutriscore.E => 'res/drawables/nutriscore_e.png',
+      ProductNutriscore.unknown => 'TODO',
     };
   }
 }
